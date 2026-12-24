@@ -1,0 +1,15 @@
+streamlit
+pandas
+openpyxl
+python-docx
+playwright
+SpeechRecognition
+requests
+python-whois
+beautifulsoup4
+dnspython
+tldextract
+urllib3
+ollama
+uvicorn
+fastapi
