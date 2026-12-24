@@ -8,6 +8,7 @@ from docx import Document
 import io
 import threading
 from patrol_pipeline import init_db, silent_sentinel_check, ingest_ncrp_batch
+init_db()
 
 st.set_page_config(page_title="AegisPatrol AI", layout="wide")
 st.title("🛡️ AegisPatrol AI — Cyber Patrolling Workbench")
