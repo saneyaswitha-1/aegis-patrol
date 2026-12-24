@@ -252,6 +252,29 @@ else:
         )
     else:
         st.caption("Intelligence Status: **New / First-Time Indicator**")
+        with st.expander("🕸️ Visual Threat Relationship Graph", expanded=True):
+            dot_lines = ['digraph G {', '  rankdir=LR;', '  bgcolor="transparent";', '  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=10];']
+            cur_dom = str(row["domain"]) if row["domain"] else "Unknown_Domain"
+            dot_lines.append(f'  "{cur_dom}" [fillcolor="#ffcccc", color="#cc0000", label="Domain:\\n{cur_dom}"];')
+            if row["resolved_ip"] and str(row["resolved_ip"]) not in ["", "Unknown", "Unresolved", "None", "Auto-Scan Queued"]:
+                ip_val = str(row["resolved_ip"])
+                dot_lines.append(f'  "{ip_val}" [fillcolor="#cce5ff", color="#004085", label="Hosting IP:\\n{ip_val}"];')
+                dot_lines.append(f'  "{cur_dom}" -> "{ip_val}" [label="resolves_to", color="#888888"];')
+                for _, r_ip in df[df["resolved_ip"] == ip_val].head(6).iterrows():
+                    if str(r_ip["domain"]) != cur_dom and str(r_ip["domain"]) != "":
+                        d_other = str(r_ip["domain"])
+                        dot_lines.append(f'  "{d_other}" [fillcolor="#ffeeba", color="#856404", label="Linked Domain:\\n{d_other}"];')
+                        dot_lines.append(f'  "{d_other}" -> "{ip_val}" [label="shares_ip", color="#cc6600"];')
+            if row["upi_ids"] and str(row["upi_ids"]) != "":
+                upi_val = str(row["upi_ids"])
+                dot_lines.append(f'  "{upi_val}" [fillcolor="#d4edda", color="#155724", label="UPI ID:\\n{upi_val}"];')
+                dot_lines.append(f'  "{cur_dom}" -> "{upi_val}" [label="collects_via", color="#155724"];')
+            for _, r_cid in df[df["domain"] == cur_dom].head(6).iterrows():
+                cid = str(r_cid["complaint_id"])
+                dot_lines.append(f'  "{cid}" [fillcolor="#e2e3e5", color="#383d41", label="Case:\\n{cid}"];')
+                dot_lines.append(f'  "{cid}" -> "{cur_dom}" [label="reported", color="#555555"];')
+            dot_lines.append('}')
+            st.graphviz_chart("\n".join(dot_lines))
 
         b1, b2, b3 = st.columns(3)
         if b1.button("✅ Approve Takedown"):
