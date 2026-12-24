@@ -14,7 +14,7 @@ st.set_page_config(page_title="AegisPatrol AI", layout="wide")
 st.title("🛡️ AegisPatrol AI — Cyber Patrolling Workbench")
 @st.cache_resource
 def get_db_connection():
-    c = sqlite3.connect(os.path.join(os.environ["LOCALAPPDATA"], "cyber_intel.db"), timeout=60, check_same_thread=False)
+    c = sqlite3.connect(os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "cyber_intel.db"), timeout=60, check_same_thread=False)
     c.execute("CREATE TABLE IF NOT EXISTS citizen_users (username TEXT PRIMARY KEY, password_hash TEXT, preferred_lang TEXT)")
     c.execute("CREATE TABLE IF NOT EXISTS officer_users (officer_id TEXT PRIMARY KEY, password_hash TEXT, badge_unit TEXT)")
     default_officer_pw = hashlib.sha256("cyber1930".encode()).hexdigest()
@@ -113,7 +113,7 @@ if go_clicked and visit_url.strip():
 
 @st.fragment(run_every=3)
 def live_alert_banner():
-    with sqlite3.connect(os.path.join(os.environ["LOCALAPPDATA"], "cyber_intel.db"), timeout=60) as local_conn:
+    with sqlite3.connect(os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "cyber_intel.db"), timeout=60) as local_conn:
         latest_live = pd.read_sql_query(
             "SELECT * FROM intel_records WHERE complaint_id LIKE 'LIVE-%' ORDER BY id DESC LIMIT 1",
             local_conn,
@@ -233,11 +233,25 @@ else:
         df.to_excel(xlsx_buf, index=False)
         st.download_button("Export Report (XLSX)", xlsx_buf.getvalue(), file_name="AegisPatrol_Report.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     selected_option = st.selectbox("Inspect Complaint ID", options)
+    
     row = df.iloc[options.index(selected_option)]
+    crit_val = st.session_state.get("crit_slider", 75)
+    high_val = st.session_state.get("high_slider", 50)
+    pct_score = int(row["red_flag_percentage"]) if pd.notna(row["red_flag_percentage"]) else 0
+    if row["website_type"] == "Non-existent domain":
+            live_risk = "Invalid"
+    elif pct_score >= crit_val:
+            live_risk = "Critical"
+    elif pct_score >= high_val:
+            live_risk = "High"
+    elif pct_score >= 25:
+            live_risk = "Medium"
+    else:
+            live_risk = "Low"
 
     col_left, col_right = st.columns([1.2, 1])
     with col_left:
-        st.subheader(f"Target: {row['domain']} ({row['risk_level']} — {row['red_flag_percentage']}%)")
+        st.subheader(f"Target: {row['domain']} ({live_risk} - {row['red_flag_percentage']}%)")
         st.write(f"**Final URL:** {row['final_url']} | **Status:** {row['http_status']}")
         st.write(f"**WHOIS Age:** {row['domain_age_days']} days | **IP:** {row['resolved_ip']} | **SSL:** {row['ssl_issuer']}")
         st.write(f"**SHA-256 Hash:** `{row['screenshot_sha256']}`")
@@ -311,7 +325,7 @@ else:
             st.error("NO WEBSITE EXISTS: Do not click - no website exists with this domain name.")
         elif row["website_type"] == "Social Media Platform (Legitimate)":
             st.info("LEGITIMATE PLATFORM: The website itself is real, though a scammer account/ad was reported.")
-        elif row["website_type"] == "Benign/Legitimate Website" and row["risk_level"] == "Low":
+        elif "benign" in str(row["website_type"]).lower() and live_risk == "Low":
             st.success("Verified Safe Domain - Forensic screenshot skipped to conserve server resources.")
         elif row["domain"] == "voice-tip.citizen":
             st.info("Voice-Only Citizen Tip — No website URL or screenshot attached.")

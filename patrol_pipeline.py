@@ -22,7 +22,7 @@ def trigger_n8n_alert(payload: dict):
         pass
 from playwright.sync_api import sync_playwright
 
-DB_PATH = os.path.join(os.environ["LOCALAPPDATA"], "cyber_intel.db")
+DB_PATH = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")),  "cyber_intel.db")
 EVIDENCE_DIR = "evidence_screenshots"
 OLLAMA_MODEL = "llama3.2:3b"
 
